@@ -1,0 +1,22 @@
+{
+  "schema": "chart_card_schema.v1",
+  "status": "migrated",
+  "source_files": [
+    "2016-2018_cards.jsonl",
+    "2019-2020_cards.jsonl",
+    "2021_cards.jsonl",
+    "2022_cards.jsonl",
+    "2023-2025_cards.jsonl"
+  ],
+  "record_count": 105,
+  "source_count": 49,
+  "unavailable_evidence_preserved_as_null": true,
+  "field_mapping": {
+    "来源": "来源链接",
+    "对应任务": "对应问题",
+    "适用数据": "输入数据形式",
+    "颜色与线型规则 + 图例与图注规则": "视觉编码",
+    "常见问题": "存在的问题",
+    "可复用模板": "推荐模板"
+  }
+}

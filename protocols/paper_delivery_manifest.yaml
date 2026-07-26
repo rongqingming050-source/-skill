@@ -1,0 +1,51 @@
+protocol_version: "1.0"
+package_type: paper_delivery
+package_id: null
+
+sources:
+  input_package: null
+  code_result_manifest: null
+  figure_manifest: null
+
+delivery:
+  profile: single_file_revision  # single_file_revision | overleaf_project
+  format: tex  # 固定为 tex；PDF 仅用于编译检查或预览，不是正式论文交付物
+  main_file: main_revised.tex
+  required_extension: ".tex"
+  tex_only: true
+  compiled_pdf_is_delivery: false
+  single_file: true
+  external_assets_allowed: false
+  files: []
+  latex_engine: xelatex
+  compilation_status: not_requested
+
+sections:
+  - section_id: null
+    title: null
+    path: null
+    covered_question_ids: []
+
+traceability:
+  formula_sources: []
+  result_sources: []
+  figure_sources: []
+  validation_sources: []
+
+quality_checks:
+  requested_scope_only: pending
+  ctexart_xelatex: pending
+  single_file_no_input_include: pending
+  embedded_figures_only: pending
+  abstract_indent_and_spacing: pending
+  chinese_section_arabic_subsection: pending
+  no_independent_conclusion: pending
+  table_width_and_wrapping: pending
+  appendix_python_listings_only: pending
+  no_minted_or_shell_escape: pending
+  question_coverage: pending
+  symbol_and_unit_consistency: pending
+  figure_cross_references: pending
+  evidence_boundaries: pending
+
+unresolved_items: []

@@ -1,0 +1,45 @@
+protocol_version: "1.0"
+package_type: modeling_input
+package_id: null
+project_title: null
+
+boundary_acknowledgement:
+  problem_interpretation_confirmed: false
+  model_selection_confirmed: false
+  formulas_confirmed: false
+  confirmed_by: null
+
+questions:
+  - question_id: null
+    task: null
+    required_deliverables: []
+
+modeling_draft:
+  summary: null
+  assumptions: []
+  variables: []
+  formulas: []
+  objectives: []
+  constraints: []
+  algorithm_plan: null
+
+data_sources:
+  - data_id: null
+    path: null
+    format: null
+    description: null
+    units: {}
+
+validation_plan:
+  checks: []
+  baselines: []
+  uncertainty_or_sensitivity: []
+
+output_requirements:
+  numeric_results: []
+  tables: []
+  diagnostics: []
+  formal_figures: []
+  paper_format: null
+
+unresolved_items: []

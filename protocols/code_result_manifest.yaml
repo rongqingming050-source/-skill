@@ -1,0 +1,44 @@
+protocol_version: "1.0"
+package_type: code_results
+package_id: null
+source_input_package: null
+
+runtime:
+  language: null
+  version: null
+  dependencies: []
+  random_seed: null
+  entrypoint: null
+
+result_files:
+  - result_id: null
+    path: null
+    format: csv  # csv | json
+    description: null
+    schema_or_fields: []
+    units: {}
+    source_step: null
+
+diagnostics:
+  - diagnostic_id: null
+    path: null
+    format: csv  # csv | json
+    purpose: null
+    source_step: null
+
+validation:
+  status: pending  # pending | passed | failed
+  constraint_checks: []
+  baseline_checks: []
+  stability_checks: []
+  unresolved_items: []
+
+temporary_debug_figures:
+  - path: null
+    purpose: null
+    formal_paper_figure: false
+
+run_record:
+  command: null
+  completed_at: null
+  reproducible: false

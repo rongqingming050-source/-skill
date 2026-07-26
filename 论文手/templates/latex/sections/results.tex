@@ -1,0 +1,30 @@
+\section{结果与验证}\label{sec:results}
+
+表~\ref{tab:example-results}演示三线表。正式结果表应由代码手导出的 CSV/JSON 生成，并在论文交付清单中登记来源。
+
+\begin{table}[htbp]
+  \centering
+  \caption{三线表示例}\label{tab:example-results}
+  \begin{tabular}{lcc}
+    \toprule
+    方案 & 指标一 & 指标二 \\
+    \midrule
+    基准方案 & 1.00 & 2.00 \\
+    候选方案 & 0.90 & 1.80 \\
+    \bottomrule
+  \end{tabular}
+  
+  \smallskip
+  \footnotesize 注：表中数值仅用于排版演示，不是建模结果。
+\end{table}
+
+图~\ref{fig:example-overview}演示图片引用、图题和交叉引用。\texttt{example-image-a} 由 Overleaf/TeX Live 的 \texttt{mwe} 宏包提供；实际使用时，将其替换为画图手输出到相对目录 \texttt{figures/} 的正式论文图。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.68\textwidth]{example-image-a}
+  \caption{正式论文图引用示例。实际图表必须记录数据来源、单位和结论边界。}
+  \label{fig:example-overview}
+\end{figure}
+
+式~\eqref{eq:linear-model}、表~\ref{tab:example-results}和图~\ref{fig:example-overview}共同展示公式、表格与图像之间的交叉引用方式。

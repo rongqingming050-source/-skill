@@ -1,0 +1,40 @@
+# 最小人工配置示例；本项目没有读取或执行此文件的自动编排器。
+project_id: example-project
+project_title: 示例数学建模项目
+
+modules:
+  code_skill: 代码手/SKILL.md
+  figure_skill: 画图手/SKILL.md
+  paper_skill: 论文手/SKILL.md
+
+protocols:
+  input_package: protocols/input_artifact_package.yaml
+  code_results: protocols/code_result_manifest.yaml
+  figures: protocols/figure_manifest.yaml
+  paper_delivery: protocols/paper_delivery_manifest.yaml
+
+paths:
+  workspace: .
+  data: data
+  code_outputs: outputs/code
+  formal_figures: outputs/figures
+  paper: outputs/paper
+  latex_main: 论文手/templates/latex/main.tex
+
+defaults:
+  tabular_format: csv
+  structured_format: json
+  figure_format: pdf
+  paper_format: tex
+  latex_engine: xelatex
+  paper_delivery_profile: single_file_revision
+  paper_main_file: main_revised.tex
+  paper_external_assets: false
+  paper_figure_mode: embedded_latex
+  paper_appendix_language: Python
+
+automation:
+  enabled: true
+  runner: pipeline/run_pipeline.py
+  mode: minimal_file_driven
+  note: 只做增量标准化、隔离执行、审查和错误路由；不读题建模，不自动修复失败内容。

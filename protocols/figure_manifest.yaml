@@ -1,0 +1,47 @@
+protocol_version: "1.1"
+package_type: formal_figures
+package_id: null
+source_input_package: null
+source_code_manifest: null
+
+figures:
+  - figure_id: null
+    chart_type: null
+    canonical_chart_type: null
+    delivery_mode: embedded_latex  # embedded_latex | external_figure_pipeline
+    path: null
+    format: tikz
+    latex_label: null
+    embedded_in: main_revised.tex
+    chart_spec: null
+    plot_script: null
+    job_spec: null
+    question_to_answer: null
+    data_sources:
+      - result_id: null
+        path: null
+        fields: []
+    title: null
+    caption: null
+    units: {}
+    evidence_supported_conclusion: null
+    suggested_paper_location: null
+    parameters:
+      style_profile: competition-paper-default
+      size_profile: single
+      target_width: 0.84\textwidth
+      text_size: \small
+      formal_formats: [tikz]
+      pdf_written_first: false
+    template_version: null
+    generated_at: null
+    formal_paper_figure: true
+
+tables:
+  - table_id: null
+    path: null
+    source_result_ids: []
+    title: null
+    note: null
+
+unresolved_items: []

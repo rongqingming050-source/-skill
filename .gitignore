@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.runtime/venv/
+
+# Generated intermediate artifacts
+.pytest_cache/
+tmp/
+pipeline/examples/minimal/demo_run/
+论文手/reference_papers/*/rendered/

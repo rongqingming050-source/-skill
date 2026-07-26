@@ -1,0 +1,75 @@
+version: "1.0"
+default_style: competition-paper-default
+types:
+  line:
+    aliases: [折线图]
+    renderer: matplotlib/line_chart.py
+    payload: {x: sequence, series: mapping}
+  grouped_bar:
+    aliases: [bar, 柱状图, 结果对比图]
+    renderer: matplotlib/grouped_bar.py
+    payload: {categories: labels, series: mapping}
+  heatmap:
+    aliases: [热力图]
+    renderer: matplotlib/heatmap.py
+    payload: {matrix: matrix, row_labels: labels, column_labels: labels}
+  sensitivity:
+    aliases: [sensitivity_line, 敏感性分析图]
+    renderer: matplotlib/sensitivity_plot.py
+    payload: {x: sequence, responses: mapping}
+  scatter_fit:
+    aliases: [scatter, 散点图]
+    renderer: matplotlib/scatter_fit.py
+    payload: {x: sequence, y: sequence, fit_x: optional, fit_y: optional}
+  residual:
+    aliases: [residual_plot, 误差图]
+    renderer: matplotlib/residual_plot.py
+    payload: {fitted: sequence, residuals: sequence}
+  distribution:
+    aliases: [分布图, 箱线图]
+    renderer: matplotlib/distribution_box.py
+    payload: {groups: mapping}
+  spatial:
+    aliases: [spatial_result, 空间分布图]
+    renderer: matplotlib/spatial_result.py
+    payload: {point_layers: optional, line_layers: optional, polygon_layers: optional}
+  3d_surface:
+    aliases: [surface_3d, 三维曲面图]
+    renderer: matplotlib/3d_surface.py
+    payload: {x: grid_axis, y: grid_axis, z: matrix}
+  3d_scatter_path:
+    aliases: [三维散点路径图]
+    renderer: matplotlib/3d_scatter_path.py
+    payload: {point_layers: optional, path_layers: optional}
+  contour_with_surface:
+    aliases: [三维曲面图 + 二维切片, 三维结果图 + 二维空间对照]
+    renderer: matplotlib/contour_with_surface.py
+    payload: {x: grid_axis, y: grid_axis, z: matrix}
+  3d_multi_panel:
+    aliases: [三维多面板图]
+    renderer: matplotlib/3d_multi_panel.py
+    payload: {point_layers: optional, path_layers: optional}
+  3d_geometry:
+    aliases: [三维几何示意图]
+    renderer: matplotlib/3d_geometry.py
+    payload: {points: optional, planes: optional, vectors: optional, rays: optional}
+  technical_route:
+    aliases: [技术路线图]
+    renderer: diagrams/technical_route.md
+    payload: confirmed_nodes_and_edges
+    execution: paper_tool
+  model_structure:
+    aliases: [模型结构图]
+    renderer: diagrams/model_structure.md
+    payload: confirmed_nodes_and_edges
+    execution: paper_tool
+  algorithm_flowchart:
+    aliases: [算法流程图]
+    renderer: diagrams/algorithm_flowchart.md
+    payload: confirmed_steps_branches_and_stop
+    execution: paper_tool
+  force_analysis:
+    aliases: [受力分析图, 自由体图]
+    renderer: diagrams/force_analysis.md
+    payload: confirmed_system_boundary_and_forces
+    execution: paper_tool

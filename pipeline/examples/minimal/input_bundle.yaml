@@ -1,0 +1,173 @@
+protocol_version: "1.0"
+task_id: minimal-linear-demo
+project_title: 已确认线性关系的最小闭环示例
+
+sources:
+  - source_id: original_problem
+    type: problem
+    path: source/problem.md
+  - source_id: gpt_draft
+    type: confirmed_modeling_draft
+    path: source/gpt_model_draft.md
+  - source_id: supplement
+    type: supplementary_requirements
+    path: source/supplement.md
+  - source_id: observations
+    type: attachment
+    path: attachments/observations.csv
+    used_by_code: true
+    target_name: observations.csv
+
+questions:
+  - question_id: q1
+    task: 使用已确认的线性关系计算附件中各输入点的 y，导出结果并给出趋势图。
+    source_refs: [original_problem, gpt_draft]
+    required_output_ids: [result_q1]
+
+supplementary_requirements:
+  - statement: 正式图同时输出 PDF 和 PNG。
+    source_refs: [supplement]
+
+assumptions:
+  - assumption_id: assumption_q1_exact_relation
+    statement: 在本示例的数据范围内，已确认线性关系可直接用于逐点计算。
+    source_refs: [gpt_draft]
+
+symbols:
+  - symbol_id: x
+    latex: x_i
+    meaning: 第 i 个自变量
+    unit: s
+    role: input
+    source_refs: [gpt_draft, observations]
+  - symbol_id: y
+    latex: y_i
+    meaning: 第 i 个响应量
+    unit: m
+    role: output
+    source_refs: [gpt_draft]
+  - symbol_id: a
+    latex: a
+    meaning: 已确认斜率
+    unit: m/s
+    role: parameter
+    source_refs: [gpt_draft]
+  - symbol_id: b
+    latex: b
+    meaning: 已确认截距
+    unit: m
+    role: parameter
+    source_refs: [gpt_draft]
+
+models:
+  - model_id: model_q1_linear
+    name: 已确认线性计算模型
+    question_ids: [q1]
+    source_refs: [gpt_draft]
+    objectives:
+      - objective_id: objective_q1
+        statement: 按已确认关系计算每个输入点对应的 y，不执行参数重估。
+        source_refs: [original_problem, gpt_draft]
+    formulas:
+      - formula_id: formula_q1_linear
+        latex: "$y_i = a x_i + b$"
+        source_refs: [gpt_draft]
+    constraints:
+      - constraint_id: constraint_q1_nonnegative
+        latex: "$x_i \\ge 0$"
+        source_refs: [gpt_draft, observations]
+    parameters:
+      - parameter_id: a
+        value: 2
+        unit: m/s
+        source_refs: [gpt_draft]
+      - parameter_id: b
+        value: 1
+        unit: m
+        source_refs: [gpt_draft]
+    abstract_method: 采用已确认的线性公式逐点计算，并检查输入非负约束。
+
+algorithms:
+  - algorithm_id: algorithm_q1_direct
+    name: 逐点直接计算
+    model_id: model_q1_linear
+    source_refs: [gpt_draft]
+    steps:
+      - step_id: step_1
+        text: 从附件 CSV 读取 x，并检查所有值满足非负约束。
+        source_refs: [gpt_draft, observations]
+      - step_id: step_2
+        text: 将每个 x 代入已确认公式，导出 CSV 与验证 JSON。
+        source_refs: [gpt_draft, supplement]
+    executable:
+      source_dir: code_seed
+      entrypoint: src/main.py
+      test_entrypoint: tests/test_main.py
+      run_args:
+        - --input
+        - ../inputs/observations.csv
+        - --output
+        - results/q1_results.csv
+        - --diagnostics
+        - diagnostics/validation.json
+      implemented_formula_ids: [formula_q1_linear]
+      timeout_seconds: 30
+      max_debug_attempts: 2
+      open_source_alternatives: []
+
+outputs:
+  - output_id: result_q1
+    question_id: q1
+    path: results/q1_results.csv
+    format: csv
+    description: q1 的逐点计算结果
+    fields:
+      - {name: x, unit: s}
+      - {name: y, unit: m}
+    source_refs: [original_problem, gpt_draft, supplement]
+
+diagnostics:
+  - diagnostic_id: validation_q1
+    diagnostic_type: validation
+    path: diagnostics/validation.json
+    format: json
+    purpose: 记录约束检查、收敛适用性与逐问答案
+    fields: [constraint_checks, convergence, question_answers]
+    source_refs: [gpt_draft, supplement]
+
+figures:
+  - figure_id: fig_q1_trend
+    question_id: q1
+    chart_type: line
+    source_output_id: result_q1
+    source_refs: [original_problem, supplement]
+    x: {field: x, label: x, unit: s}
+    series:
+      - {field: y, label: Confirmed model}
+    y_label: y
+    y_unit: m
+    title: Confirmed linear relation
+    caption: 已确认线性关系在附件输入点上的计算结果
+    output_basename: fig_q1_trend
+
+paper:
+  title: 已确认线性关系的实现与结果验证
+  authors: [示例作者]
+  section_plan: [摘要, 问题重述, 模型, 算法, 结果与验证, 结论, 附录]
+  abstract_purpose: 本文对已确认的线性计算草稿进行可追溯实现与交付验证。
+  keywords: [数学建模, 线性关系, 可追溯计算]
+  background_text: 本示例只验证从已确认模型到代码、图表和论文工程的文件化衔接，文档排版采用 LaTeX 系统。
+  background_citation_keys: [lamport1994]
+  limitations:
+    - 结论仅适用于附件给定的输入点和已确认参数，不进行外推或重新估计。
+  references:
+    - key: lamport1994
+      type: book
+      fields:
+        author: Leslie Lamport
+        title: "LaTeX: A Document Preparation System"
+        year: 1994
+        publisher: Addison-Wesley
+
+conflicts: []
+unsupported_inferences: []

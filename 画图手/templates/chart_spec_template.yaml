@@ -1,0 +1,92 @@
+# 必须先填写本规格，再调用绘图或图解模板。未知值使用 null，不填虚构数据。
+figure_id: null
+question_to_answer: null
+chart_type: null
+data_source: null
+source_artifacts:
+  - result_id: null
+    path: null
+    fields: []
+    manifest: null
+x_variable:
+  name: null
+  field: null
+  order: null
+y_variables: []
+units:
+  x: null
+  y: null
+  z: null
+comparison_groups: []
+highlight:
+  target: null
+  reason: null
+  encoding: null
+annotations: []
+force_analysis:
+  isolated_body_or_system: null
+  state_or_condition: null
+  analysis_plane: null
+  coordinate_system: null
+  external_forces: []
+  visual_semantics:
+    external_forces: dark_gray_solid
+    components_and_auxiliary_lines: orange_dashed
+    coordinates_velocity_motion: blue
+    contact_point_label: leader_line_to_solid_square
+  internal_forces_omitted: []
+  application_points_confirmed: false
+  arrow_length_scale: not_to_scale
+  equations_supported: []
+view_3d:
+  data_form: null  # grid | points | ordered_path | geometry
+  elevation_deg: null
+  azimuth_deg: null
+  box_aspect: null
+  color_variable: null
+  color_limits: null
+  projections: []
+  projection_mode: auto  # auto | force；geometry 模板会评估 xy/xz/yz
+  min_projection_information: 0.08  # 0—1；低于阈值的自动投影会被跳过，全部低于阈值时保留最高分投影
+  force_projections: null  # 例如 ["xy", "xz"]；指定后即使退化也保留，并用点/线段表达退化对象
+  label_defaults:
+    use_leader_line: true
+    label_offset: auto
+    label_anchor: auto
+    leader_line_style:
+      color: "#4D4D4D"
+      linewidth: 0.55
+      linestyle: "-"
+  contour_levels: null
+  precise_values_location: null
+layout:
+  size_profile: single
+  panels: []
+  evidence_order: []
+  shared_axes: null
+  shared_legend: true
+style_profile:
+  name: competition-paper-default
+  rules:
+    primary_color: low_saturation_blue
+    accent_color: limited_orange
+    background_data: cool_gray
+    dense_hatching: disabled_by_default
+    top_right_spines: hidden
+    grid: thin_light_gray
+    in_figure_title: disabled
+    legend: whitespace_aware
+    vector_first: true
+  overrides: {}
+reference_cards: []
+output_format:
+  path: null
+  format: pdf
+  dpi_if_raster: 300
+  formal_paper_figure: true
+caption:
+  title: null
+  object_and_condition: null
+  encoding_explanation: null
+  uncertainty_definition: null
+  conclusion_boundary: null

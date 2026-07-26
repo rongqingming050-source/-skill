@@ -1,0 +1,103 @@
+smoke_test_only: true
+formal_data_required: true
+jobs:
+  - template: line_chart.py
+    chart_type: line
+    input: x + series mapping
+    command: plot_line_chart(x, series, x_label="时间", y_label="响应", output_path=pdf_path)
+    expected: PDF and PNG render without an in-figure title
+  - template: grouped_bar.py
+    chart_type: grouped_bar
+    input: categories + series mapping
+    command: plot_grouped_bar(categories, series, y_label="指标", output_path=pdf_path)
+    expected: low-saturation blue bars, no hatch by default
+  - template: heatmap.py
+    chart_type: heatmap
+    input: matrix + row_labels + column_labels
+    command: plot_heatmap(matrix, rows, columns, x_label="列", y_label="行", value_label="值", output_path=pdf_path)
+    expected: sequential blue heatmap with light missing cells
+  - template: sensitivity_plot.py
+    chart_type: sensitivity
+    input: parameter_values + responses mapping
+    command: plot_sensitivity(x, responses, parameter_label="参数", response_label="响应", output_path=pdf_path)
+    expected: one conclusion curve with restrained orange emphasis only when selected
+  - template: scatter_fit.py
+    chart_type: scatter_fit
+    input: x + y + supplied fit arrays
+    command: plot_scatter_fit(x, y, fit_x=fit_x, fit_y=fit_y, x_label="x", y_label="y", output_path=pdf_path)
+    expected: observed points and supplied fit line
+  - template: residual_plot.py
+    chart_type: residual
+    input: fitted + residuals
+    command: plot_residual_diagnostics(fitted, residuals, output_path=pdf_path)
+    expected: diagnostic panel without an overall title
+  - template: distribution_box.py
+    chart_type: distribution
+    input: mapping from group labels to real samples
+    command: plot_box_distribution(groups, y_label="指标", output_path=pdf_path)
+    expected: gray/blue box-and-point distribution without an in-figure title
+  - template: multi_panel.py
+    chart_type: multi_panel
+    input: real-data panel drawer functions
+    command: plot_multi_panel(drawers, nrows=1, ncols=2, output_path=pdf_path)
+    expected: panel labels only; overall title remains in the LaTeX caption
+  - template: spatial_result.py
+    chart_type: spatial
+    input: point/line/polygon layers
+    command: plot_spatial_result(point_layers=layers, x_label="x", y_label="y", output_path=pdf_path)
+    expected: gray context layers and blue focal layer
+  - template: 3d_surface.py
+    chart_type: 3d_surface
+    input: real x/y grid and z matrix
+    command: plot_3d_surface(x, y, z, x_label="x", y_label="y", z_label="z", output_path=pdf_path)
+    expected: blue response surface and vector PDF
+  - template: 3d_scatter_path.py
+    chart_type: 3d_scatter_path
+    input: point/path layers with x/y/z
+    command: plot_3d_scatter_path(path_layers=layers, x_label="x", y_label="y", z_label="z", output_path=pdf_path)
+    expected: vector 3D path figure
+  - template: contour_with_surface.py
+    chart_type: contour_with_surface
+    input: real x/y grid and z matrix
+    command: plot_contour_with_surface(x, y, z, x_label="x", y_label="y", z_label="z", output_path=pdf_path)
+    expected: shared blue color domain for 3D and 2D panels
+  - template: 3d_multi_panel.py
+    chart_type: 3d_multi_panel
+    input: real point/path layers and selected projections
+    command: plot_3d_multi_panel(path_layers=layers, projections=["xy"], x_label="x", y_label="y", z_label="z", output_path=pdf_path)
+    expected: one 3D overview with one precise 2D projection
+  - template: 3d_geometry.py
+    chart_type: 3d_geometry
+    input: confirmed points, planes, vectors, or rays
+    command: plot_3d_geometry(points=points, x_label="x", y_label="y", z_label="z", output_path=pdf_path)
+    expected: semantic geometry labels and vector PDF
+  - template: diagrams/technical_route.md
+    chart_type: technical_route
+    input: confirmed input/problem/model/result nodes
+    command: fill the Mermaid/TikZ slots and render through the paper tool
+    expected: no invented node or relationship; caption outside the diagram
+  - template: diagrams/model_structure.md
+    chart_type: model_structure
+    input: confirmed variables and module relations
+    command: fill the Mermaid/TikZ slots and render through the paper tool
+    expected: semantic edges and no in-figure title
+  - template: diagrams/algorithm_flowchart.md
+    chart_type: algorithm_flowchart
+    input: confirmed algorithm steps, branches, and stop condition
+    command: fill the Mermaid/TikZ slots and render through the paper tool
+    expected: branches and loops remain traceable
+  - template: diagrams/free_body_diagram.md
+    chart_type: free_body_diagram
+    input: confirmed body, forces, application points, and coordinates
+    command: fill the TikZ slots and render through the paper tool
+    expected: no inferred force direction or magnitude
+  - template: diagrams/force_analysis.md
+    chart_type: force_analysis
+    input: confirmed system/boundary and force decomposition
+    command: fill the TikZ slots and render through the paper tool
+    expected: external forces, components, and coordinates use the unified semantics
+  - template: tables/three_line_table.md
+    chart_type: three_line_table
+    input: validated result records and units
+    command: fill the LaTeX table slots through the paper tool
+    expected: exact values remain traceable to result manifest

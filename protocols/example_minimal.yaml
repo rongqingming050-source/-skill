@@ -1,0 +1,27 @@
+# 仅演示字段之间的引用关系，不包含真实题目、模型或计算结果。
+input_package:
+  package_id: demo-input-v1
+  questions:
+    - question_id: Q1
+      task: 已由用户确认的任务描述
+  model_selection_confirmed: true
+
+code_results:
+  package_id: demo-code-v1
+  source_input_package: protocols/example_minimal.yaml#input_package
+  result_files:
+    - result_id: result-q1
+      path: outputs/code/q1_results.csv
+
+formal_figures:
+  package_id: demo-figures-v1
+  source_code_manifest: protocols/code_result_manifest.yaml
+  figures:
+    - figure_id: fig-q1
+      path: outputs/figures/q1_result.pdf
+      data_source_result_id: result-q1
+
+paper_delivery:
+  package_id: demo-paper-v1
+  figure_manifest: protocols/figure_manifest.yaml
+  main_file: outputs/paper/main.tex

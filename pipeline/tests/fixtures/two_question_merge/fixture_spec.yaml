@@ -1,0 +1,31 @@
+schema_name: two_question_merge_fixture
+schema_version: "1.0.0"
+purpose: true two-question merge acceptance with semantic conflicts and public interfaces
+questions: [q1, q2]
+cases:
+  - identical_mergeable_symbol
+  - same_symbol_different_meaning
+  - same_parameter_different_value
+  - identical_public_assumption
+  - contradictory_assumption
+  - same_meaning_different_symbol
+  - compatible_q1_output_q2_input
+  - incompatible_q1_output_q2_input
+  - independent_figure_ids
+  - unit_conflict
+  - dependency_semantic_conflict
+  - field_definition_conflict
+expectations:
+  dynamic_question_discovery: true
+  shared_assumptions_only_when_identical: true
+  shared_background_only_when_cross_question: true
+  conflict_auto_merge: false
+  symbol_rename: false
+  preserve_local_figure_table_ids: true
+  conflict_types:
+    - symbol_meaning_conflict
+    - parameter_value_conflict
+    - assumption_conflict
+    - dependency_semantic_conflict
+    - unit_conflict
+    - field_definition_conflict

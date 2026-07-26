@@ -1,78 +1,120 @@
 # 数学建模写作助手
 
-本项目包含三个现有执行模块和一个最小文件驱动流水线，用于接收已经确认的数学建模草稿，继续完成代码实现、隔离执行、结果审查、正式论文图表和中文 LaTeX 论文工程。项目不负责独立完成读题、模型选择或公式建立。
+一个面向数学建模竞赛的文件驱动工作空间：把已经确认的建模草稿、数据、代码和验证证据，组织成可复现的计算结果、可追溯的论文图表和中文 LaTeX 论文工程。
 
-## 系统边界
+本项目强调“证据先行、阶段可追溯、失败可定位”。它不会替用户重新读题、臆造模型或补写未经确认的结果。
 
-- 用户与外部 AI 负责：读题、任务拆解、模型选择、假设确认和公式建立。
-- 代码手负责：把已确认模型实现为可复现代码；多文件流水线导出 CSV/JSON，单文件修订只向主文件内嵌完整 Python。
-- 画图手负责：基于可追溯数据制作正式论文图表；多文件流水线生成图文件，单文件修订生成内嵌 TikZ/pgfplots。
-- 论文手负责：把已确认的模型、结果、图表和验证证据组织为论文，并可使用 XeLaTeX 模板排版。
-- 最小流水线只做确定性标准化、阶段调用、校验和错误路由，不新增建模手，也不替用户裁决互相冲突的建模事实。
-- 小问建模稿预处理器是主控前的压缩整理层，只拆解、去重、归档和合并 GPT 网页版小问独立稿；它不重新设计模型，也不直接生成最终论文。
-- 流水线不会自动修改失败的代码、模型、图表或论文；问题必须由对应模块或用户处理后显式续跑。
+## 核心功能
+
+| 模块 | 主要功能 | 典型产物 |
+| --- | --- | --- |
+| **代码手** | 将已确认的模型转成可复现程序，执行计算、验证和结果审查 | CSV/JSON 结果、验证记录、结果清单 |
+| **画图手** | 根据真实结果选择图表类型、统一样式并生成论文级图表 | PDF/PNG 图、图表规格、数据来源与哈希记录 |
+| **论文手** | 将模型、公式、结果、图表和验证证据组织成中文数学建模论文 | `main_revised.tex` 或多文件 `ctexart` 工程 |
+| **文件驱动流水线** | 串联标准化、输入门、代码、绘图、论文和一致性检查 | 阶段状态、结构化问题单、`final_output/` |
+
+## 工作方式
+
+```text
+已确认的建模草稿/成果包
+          │
+          ▼
+   代码手：实现与验证
+          │
+          ▼
+   画图手：图表与数据追溯
+          │
+          ▼
+   论文手：论文组织与 LaTeX 排版
+          │
+          ▼
+  可复现结果 / 正式图表 / 论文工程
+```
+
+模块之间通过 `protocols/` 中的 YAML 清单交接，不依赖聊天上下文。流水线每个阶段都会记录输入、输出、状态和错误；阶段失败时停止并生成问题单，由对应模块修复后显式续跑。
 
 ## 目录结构
 
 ```text
 数学建模写作助手/
-├── 代码手/                    # 计算、验证和结构化结果导出
-├── 画图手/                    # 正式图表规格、模板和案例库
-├── 论文手/                    # 论文写作知识、证据卡和 LaTeX 模板
-├── protocols/                 # 三模块之间的最小成果包协议
-├── pipeline/                  # 最小流水线、测试和端到端示例
-├── preprocessor_output/       # 小问稿预处理输出；按任务运行后生成
-├── project.example.yaml       # 可复制的最小人工配置示例
+├── 代码手/                    # 代码实现、计算验证和结果导出
+├── 画图手/                    # 图表规则、模板、样式和案例库
+├── 论文手/                    # 论文写作知识、参考论文和 LaTeX 模板
+├── protocols/                 # 模块之间的成果包与阶段状态协议
+├── pipeline/                  # 最小文件驱动流水线、测试和示例输入
+├── project.example.yaml       # 最小人工配置示例
+├── NO_PREPROCESSOR_MODE.md    # 预处理器关闭说明
 └── README.md
 ```
 
-## 推荐使用方式
+流水线运行目录（例如 `pipeline/examples/minimal/demo_run/`）属于可再生成的中间产物，已加入忽略规则，不作为项目源码提交。
 
-### 现有论文单文件修订
+## 快速开始
 
-当用户提供现有 `.tex` 主文件并要求定向修改时，默认采用“单文件修订”配置：
+### 环境准备
 
-- 最终正式论文文件固定为 `.tex`：单文件交付必须是 `main_revised.tex`；
-- 论文手读取 `论文手/knowledge/single_file_revision_standard.md`；
-- 只修改并交付 `main_revised.tex`；
-- 使用 `ctexart` 和 XeLaTeX，不使用 `\input`、`\include`、外部图片、独立 `.bib` 或外部代码文件；
-- 正式图由画图手以 TikZ/pgfplots 内嵌，附录只含完整 Python `listings` 代码；
-- 不生成 PDF、PNG、CSV、JSON、独立 Python、预览图或修改报告；必要核对只在终端或内存中完成；
-- 不改动用户未授权的模型、公式、结果、编号和附录。
+- Python 3.10 或更高版本；
+- 安装最小流水线依赖：
 
-可用以下命令对单文件交付执行静态规范检查：
+```powershell
+python -m pip install -r pipeline/requirements.txt
+```
+
+### 运行最小示例
+
+在项目根目录执行：
+
+```powershell
+python pipeline/run_pipeline.py run --input pipeline/examples/minimal/input_bundle.yaml --work-dir pipeline/examples/minimal/demo_run
+```
+
+运行成功后，正式多文件论文工程位于：
+
+```text
+pipeline/examples/minimal/demo_run/final_output/
+```
+
+其中主文件固定为 `main.tex`。PDF 只用于本地编译检查或预览，正式交付仍以 `.tex` 文件为准。
+
+### 修订已有单文件论文
+
+当已有一份 `.tex` 主文件，只需要修改指定章节、公式、图表或排版时，使用单文件修订模式：
 
 ```powershell
 python pipeline/run_pipeline.py check-revision --tex <main_revised.tex>
 ```
 
-### 文件驱动多阶段流水线
+该检查会核对文档类、章节编号、摘要排版、环境闭合、禁用命令、附录边界和图表浮动边界等规则。完整规范见 [`论文手/knowledge/single_file_revision_standard.md`](论文手/knowledge/single_file_revision_standard.md)。
 
-运行最小端到端示例：
+### 预处理多份小问稿
+
+如果输入来自多份独立的小问建模稿，可以先逐问预处理，再合并为主控读取的成果包：
 
 ```powershell
-python pipeline/run_pipeline.py run `
-  --input pipeline/examples/minimal/input_bundle.yaml `
-  --work-dir pipeline/examples/minimal/demo_run
+python pipeline/run_pipeline.py preprocess-question --source <第一问建模稿.md> --question-id q1 --output-root preprocessor_output
+python pipeline/run_pipeline.py merge-preprocessed --output-root preprocessor_output
 ```
 
-完整输入约定、分步运行、显式续跑和阶段目录见 `pipeline/README.md`。
+预处理器只负责拆解、去重、归档和合并，不重新设计模型，也不直接生成最终论文。
 
-三个模块仍可手动使用：
+## 设计边界
 
-1. 用户或外部 AI 完成建模草稿；若是多份超长小问独立稿，先运行 `preprocess-question` 和 `merge-preprocessed` 生成主控前置中间包。
-2. 按 `protocols/input_artifact_package.yaml` 或预处理后的主控默认读取集合整理输入。
-3. 使用 `代码手/SKILL.md` 实现和验证计算，填写 `protocols/code_result_manifest.yaml`。
-4. 使用 `画图手/SKILL.md` 读取代码结果和真实数据，填写图表规格并生成正式图表，再填写 `protocols/figure_manifest.yaml`。
-5. 使用 `论文手/SKILL.md` 汇总成果，按 `protocols/paper_delivery_manifest.yaml` 交付论文文件。
-6. 需要 LaTeX 时，从 `论文手/templates/latex/main.tex` 开始；所有示例路径均为相对路径。
+本项目负责“把已确认成果写好、算清楚、画出来、交付成论文”，不负责以下工作：
 
-`protocols/` 同时可作人工交接模板和流水线清单字段参考。流水线的可运行输入以 `pipeline/examples/minimal/input_bundle.yaml` 为准；关键事实始终通过 YAML/JSON/CSV 和文件路径传递，不依赖聊天上下文。
+- 独立读题并替用户确定建模目标；
+- 自行选择或重构数学模型、算法和公式；
+- 编造数据、参数、实验结果、图表结论或验证证据；
+- 自动修改失败的代码、模型、图表或论文；
+- 用 PDF 代替正式的 `.tex` 论文主文件。
 
-## 输出边界
+发现输入缺失或事实冲突时，系统会停止在相应阶段，记录缺失字段或冲突问题，而不是用猜测补全。
 
-- 代码手可以生成临时调试图，但调试图不能作为正式论文图。
-- 单文件修订模式的正式图必须由画图手以 TikZ/pgfplots 内嵌，并保持数据来源可追溯。
-- 多阶段流水线的正式图由画图手输出 PDF/PNG 并登记图表清单；流水线交付可上传 Overleaf 的 `ctexart` + XeLaTeX 工程且不包含 PDF。
-- 无论是否执行 XeLaTeX 编译，最终交付的论文主文件都必须是 `.tex`；PDF 仅作为本地编译检查或预览结果，不得替代 `.tex` 交付物。
-- 单文件修订任务不落盘生成辅助产物；多阶段流水线的内部计算和验证产物按其任务目录规则保存。
+## 进一步阅读
+
+- `pipeline/README.md`：流水线分步运行、续跑和阶段产物说明；
+- `代码手/SKILL.md`：代码实现与结果验证规范；
+- `画图手/SKILL.md`：图表选择、生成和追溯规范；
+- `论文手/SKILL.md`：论文组织、单文件修订和交付规范；
+- `protocols/`：模块交接所需的输入、结果、图表和交付清单模板。
+
+当前仓库尚未声明具体开源许可证；如需公开分发，请先补充许可证文件。

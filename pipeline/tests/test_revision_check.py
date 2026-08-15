@@ -2,12 +2,16 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+import sys
 from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "pipeline" / "src"))
 
 from mm_pipeline.revision_check import check_single_file_revision
 
 
-ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE = ROOT / "论文手" / "templates" / "latex" / "main.tex"
 
 
@@ -131,6 +135,63 @@ class SingleFileRevisionCheckTests(unittest.TestCase):
         joined = "\n".join(result.errors)
         self.assertIn(r"\FloatBarrier", joined)
         self.assertIn("不得进入下一问题章节", joined)
+
+    def test_problem_attachment_and_internal_results_are_rejected_as_references(self) -> None:
+        source = TEMPLATE.read_text(encoding="utf-8").replace(
+            r"\appendix",
+            "\n".join(
+                (
+                    r"题设数据见竞赛附件\cite{attachment}。",
+                    r"\begin{thebibliography}{9}",
+                    r"\bibitem{attachment}",
+                    r"全国大学生数学建模竞赛组委会. B 题附件：数据.xlsx[Z].",
+                    r"\end{thebibliography}",
+                    r"\appendix",
+                )
+            ),
+            1,
+        )
+        with tempfile.TemporaryDirectory() as temp_name:
+            tex_path = Path(temp_name) / "main_revised.tex"
+            tex_path.write_text(source, encoding="utf-8")
+            result = check_single_file_revision(tex_path)
+
+        self.assertFalse(result.passed)
+        joined = "\n".join(result.errors)
+        self.assertIn("参考文献 attachment 被禁止", joined)
+        self.assertIn("题目和附件不得使用", joined)
+
+    def test_optional_real_compile_reports_missing_engine(self) -> None:
+        compile_result = {
+            "status": "blocked_missing_latex_engine",
+            "engine": None,
+            "errors": ["missing engine"],
+            "warnings": [],
+            "pdf_path": None,
+        }
+        with patch("mm_pipeline.revision_check._compile_latex", return_value=compile_result):
+            result = check_single_file_revision(TEMPLATE, compile_pdf=True)
+        self.assertFalse(result.passed)
+        self.assertEqual(result.compile_status, "blocked_missing_latex_engine")
+        self.assertEqual(result.delivery_readiness, "blocked_missing_latex_engine")
+
+    def test_optional_real_compile_keeps_manual_visual_review(self) -> None:
+        compile_result = {
+            "status": "passed_xelatex",
+            "engine": "xelatex",
+            "errors": [],
+            "warnings": [],
+            "pdf_path": Path("temporary-main.pdf"),
+        }
+        pdf_result = {"status": "passed", "errors": [], "warnings": []}
+        with (
+            patch("mm_pipeline.revision_check._compile_latex", return_value=compile_result),
+            patch("mm_pipeline.revision_check.run_pdf_check", return_value=pdf_result),
+        ):
+            result = check_single_file_revision(TEMPLATE, compile_pdf=True)
+        self.assertTrue(result.passed, result.errors)
+        self.assertEqual(result.pdf_check_status, "passed")
+        self.assertEqual(result.delivery_readiness, "visual_review_required")
 
 
 if __name__ == "__main__":

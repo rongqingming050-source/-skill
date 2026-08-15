@@ -6,6 +6,7 @@ project_title: null
 boundary_acknowledgement:
   problem_interpretation_confirmed: false
   model_selection_confirmed: false
+  model_selection_locked: true  # 写作流水线不得重新选模或修改模型
   formulas_confirmed: false
   confirmed_by: null
 
@@ -31,9 +32,15 @@ data_sources:
     units: {}
 
 validation_plan:
+  critical_unverified_blocks_delivery: true
+  evidence_profiles: []
   checks: []
   baselines: []
   uncertainty_or_sensitivity: []
+
+paper_plan:
+  section_plan: []  # 结构化章节；用 depends_on 和 reuse 声明依赖与复用
+  claims: []  # 强声明需登记 result_ids/figure_ids/evidence_check_ids
 
 output_requirements:
   numeric_results: []

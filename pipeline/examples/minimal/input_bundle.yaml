@@ -62,6 +62,9 @@ symbols:
 models:
   - model_id: model_q1_linear
     name: 已确认线性计算模型
+    model_tags: [deterministic, direct_calculation]
+    evidence_profiles: []
+    model_selection_locked: true
     question_ids: [q1]
     source_refs: [gpt_draft]
     objectives:
@@ -71,6 +74,9 @@ models:
     formulas:
       - formula_id: formula_q1_linear
         latex: "$y_i = a x_i + b$"
+        purpose: 根据已确认参数计算每个输入点对应的响应量。
+        explanation: 斜率 a 描述 x 每增加一个单位时 y 的增量，截距 b 给出 x 为零时的响应量。
+        output_interface: 输出逐点计算结果 y_i，供结果表和趋势图使用。
         source_refs: [gpt_draft]
     constraints:
       - constraint_id: constraint_q1_nonnegative
@@ -135,6 +141,34 @@ diagnostics:
     fields: [constraint_checks, convergence, question_answers]
     source_refs: [gpt_draft, supplement]
 
+verification:
+  critical_unverified_blocks_delivery: true
+  checks:
+    - check_id: verify_formula_q1_linear
+      model_id: model_q1_linear
+      check_type: row_relation
+      evidence_type: formula_recalculation
+      severity: blocking
+      output_id: result_q1
+      left_expression: y
+      operator: "=="
+      right_expression: 2*x+1
+      tolerance: {absolute: 1.0e-9, relative: 1.0e-9}
+      unit: m
+      covers: [formula_q1_linear, objective_q1]
+    - check_id: verify_constraint_q1_nonnegative
+      model_id: model_q1_linear
+      check_type: row_relation
+      evidence_type: constraint_feasibility
+      severity: blocking
+      output_id: result_q1
+      left_expression: x
+      operator: ">="
+      right_expression: "0"
+      tolerance: {absolute: 1.0e-12, relative: 0}
+      unit: s
+      covers: [constraint_q1_nonnegative]
+
 figures:
   - figure_id: fig_q1_trend
     question_id: q1
@@ -153,7 +187,7 @@ figures:
 paper:
   title: 已确认线性关系的实现与结果验证
   authors: [示例作者]
-  section_plan: [摘要, 问题重述, 模型, 算法, 结果与验证, 结论, 附录]
+  section_plan: [摘要, 问题背景, 问题重述, 模型, 算法, 结果与验证, 结论, 附录]
   abstract_purpose: 本文对已确认的线性计算草稿进行可追溯实现与交付验证。
   keywords: [数学建模, 线性关系, 可追溯计算]
   background_text: 本示例只验证从已确认模型到代码、图表和论文工程的文件化衔接，文档排版采用 LaTeX 系统。
@@ -162,6 +196,7 @@ paper:
     - 结论仅适用于附件给定的输入点和已确认参数，不进行外推或重新估计。
   references:
     - key: lamport1994
+      source_kind: technical
       type: book
       fields:
         author: Leslie Lamport

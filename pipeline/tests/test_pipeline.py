@@ -6,7 +6,9 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+import fitz
 import yaml
 
 
@@ -24,6 +26,25 @@ from mm_pipeline.orchestrator import run_full
 
 
 EXAMPLE = REPO_ROOT / "pipeline" / "examples" / "minimal"
+
+
+def _fake_xelatex_compile(task_root: Path, project: Path, log_path: Path) -> dict:
+    preview = task_root / "paper_stage" / "pdf_preview" / "main.pdf"
+    preview.parent.mkdir(parents=True, exist_ok=True)
+    document = fitz.open()
+    page = document.new_page()
+    page.insert_text((72, 72), "Mathematical modeling paper preview")
+    document.save(preview)
+    document.close()
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text("mock XeLaTeX compilation passed\n", encoding="utf-8")
+    return {
+        "status": "passed_xelatex",
+        "engine": "mock_xelatex",
+        "errors": [],
+        "warnings": [],
+        "pdf_path": preview,
+    }
 
 
 class PipelineTests(unittest.TestCase):
@@ -62,6 +83,28 @@ class PipelineTests(unittest.TestCase):
             report = (task / "normalized_package" / "normalization_report.md").read_text(encoding="utf-8")
             self.assertIn("参数 a 同时记录为 2 和 3", report)
 
+    def test_normalization_rejects_contest_material_as_reference(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="mm-reference-gate-") as temp_name:
+            input_path = Path(temp_name) / "input_bundle.yaml"
+            bundle = yaml.safe_load((EXAMPLE / "input_bundle.yaml").read_text(encoding="utf-8"))
+            bundle["paper"]["background_citation_keys"] = ["attachment"]
+            bundle["paper"]["references"] = [
+                {
+                    "key": "attachment",
+                    "source_kind": "contest_attachment",
+                    "type": "misc",
+                    "fields": {"title": "B 题附件：海水深度数据.xlsx"},
+                }
+            ]
+            input_path.write_text(
+                yaml.safe_dump(bundle, allow_unicode=True, sort_keys=False), encoding="utf-8"
+            )
+            with self.assertRaises(PipelineError) as caught:
+                normalize(input_path, Path(temp_name) / "task")
+
+            self.assertEqual(caught.exception.return_to, "controller")
+            self.assertIn("不得作为参考文献", "\n".join(caught.exception.messages))
+
     def test_execution_failure_routes_to_code_and_reuses_environment(self) -> None:
         with tempfile.TemporaryDirectory(prefix="mm-exec-test-") as temp_name:
             task = Path(temp_name) / "task"
@@ -90,7 +133,8 @@ class PipelineTests(unittest.TestCase):
     def test_end_to_end_and_stale_result_route(self) -> None:
         with tempfile.TemporaryDirectory(prefix="mm-e2e-test-") as temp_name:
             task = Path(temp_name) / "task"
-            final = run_full(EXAMPLE / "input_bundle.yaml", task)
+            with patch("mm_pipeline.latex_check._compile_latex", side_effect=_fake_xelatex_compile):
+                final = run_full(EXAMPLE / "input_bundle.yaml", task)
             for relative in (
                 "main.tex", "sections", "figures", "tables", "references.bib",
                 "source_code", "results", "latex_check_report.md", "project_manifest.yaml",
@@ -106,7 +150,13 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(manifest["required_extension"], ".tex")
             self.assertTrue(manifest["tex_only"])
             self.assertFalse(manifest["compiled_pdf_is_delivery"])
-            self.assertIn(manifest["latex_check"]["compile_status"], {"passed", "skipped_missing_xelatex"})
+            self.assertEqual(manifest["latex_check"]["compile_status"], "passed_xelatex")
+            self.assertIn(manifest["latex_check"]["pdf_check_status"], {"passed", "passed_with_warnings"})
+            self.assertEqual(manifest["verification_status"], "verified")
+            self.assertTrue((final / "results" / "verification_summary.yaml").is_file())
+            bibliography = (final / "references.bib").read_text(encoding="utf-8")
+            self.assertIn("sourcekind = {technical}", bibliography)
+            self.assertNotIn("attachment", bibliography.lower())
 
             result = task / "code_stage" / "results" / "q1_results.csv"
             result.write_text(result.read_text(encoding="utf-8") + "5,11\n", encoding="utf-8")

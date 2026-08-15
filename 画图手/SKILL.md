@@ -51,14 +51,7 @@ description: Use when turning mathematical-modeling data, model outputs, algorit
 
 完整流程见 [docs/00_visualization_workflow.md](docs/00_visualization_workflow.md)。强制顺序为：
 
-1. 明确问题与输入；
-2. 在图、表、结构图、流程图之间路由；
-3. 检索相似案例卡片；
-4. 填写 [templates/chart_spec_template.yaml](templates/chart_spec_template.yaml)；
-5. 选择模板并替换参数；
-6. 按 [docs/08_visual_style_spec.md](docs/08_visual_style_spec.md) 应用样式；
-7. 完成信息与版式自检；
-8. 输出图/表、规格、图注和正文引用建议。
+按 `docs/00_visualization_workflow.md` 的“输入 → 任务 → 载体 → 案例 → 规格 → 模板 → 检查 → 交付”执行；本文件只保留模式路由、输入契约和交付边界，具体步骤不在此重复展开。
 
 `external_figure_pipeline` 调用 `templates/matplotlib/dispatcher.py`，并以 `templates/chart_type_registry.yaml` 作为机器可读的类型登记，由 `chart_type` 统一路由到折线图、分组柱状图、热力图、敏感性图、误差图、空间图和三维模板；模板共享 `_style.py` 的低饱和蓝—少量橙色—冷灰样式。图内标题不绘制，正式导出按 PDF 矢量图优先、PNG 预览随后执行，并把模板版本、参数和数据源哈希写入 `figure_manifest.yaml`。
 

@@ -16,6 +16,8 @@ description: Use when converting a confirmed mathematical-modeling draft, equati
 - 决策变量、状态变量和参数；
 - 目标函数、全部约束和边界条件；
 - 每一问需要导出的数值、CSV/JSON、表格字段和诊断数据。
+- 上游明确给出的 `model_tags` 与 `evidence_profiles`：前者只用于描述已有模型，后者才声明本任务必须提供的验证证据；二者都不得由代码手反推或选择模型。
+- `verification_spec.yaml` 所需的可重算关系：检查对象、数据文件、字段/表达式、容差、对应公式或约束 ID，以及证据不足时是否阻断。
 
 优先按 `../protocols/input_artifact_package.yaml` 接收成果包。信息不足时保留接口并标注缺失项，不得编造数据、模型或结果。
 
@@ -58,9 +60,15 @@ description: Use when converting a confirmed mathematical-modeling draft, equati
 
 若 `validate_result()` 失败，或结果为空、无穷大、不可行、不收敛，禁止盲目重试。必须先输出【异常排查分析】，列出异常表现、可能原因、判断依据和最小修复方案，再修改代码并重新验证。优先排查数据、单位、公式、约束冲突、变量边界、初值和求解器设置。
 
+代码自身的 `validate_result()`、日志和 `validation.json` 只属于待复核证据，不能自行把最终状态写成“数学正确”或 `verified`。在最小流水线中还必须按 `../protocols/verification_spec.yaml` 提供独立检查契约，使审查器从已导出的 CSV/JSON 重新计算公式关系、聚合关系和约束，而不是读取程序自报的通过状态。
+
+每个核心公式、目标和约束至少由一个检查项覆盖。只能提供文件存在、日志或人工说明的证据可登记为 `evidence_presence`，但最高只能得到 `partially_verified`；无法机器复算的核心结论必须明确保留为 `unverified`，不得伪装成通过。若某类证据确实不适用，使用带理由的 `not_applicable`，不得用空检查绕过门禁。
+
 ### 5. 输出层
 
 程序应自动导出最终数值、关键中间指标、约束检查结果以及供画图手使用的 CSV/JSON 和诊断数据，不得手工修改结果冒充程序输出。按 `../protocols/code_result_manifest.yaml` 登记文件、字段、单位、来源步骤和验证状态。
+
+验证契约只引用结构化输出中的可复算字段，不依赖控制台文字或手工判断。容差必须有数值和含义；随机、预测、分类、时序、微分方程、评价或敏感性任务，只在上游把对应项列入 `evidence_profiles` 时要求其专用证据，禁止根据模型名称自动补选检查类型。
 
 代码手不得交付正式论文图。为排查算法或数据问题可以生成临时调试图，但必须：
 
@@ -105,3 +113,4 @@ description: Use when converting a confirmed mathematical-modeling draft, equati
 5. 输出符合所选交付模式：多文件流水线具备 CSV/JSON、诊断数据和结果清单；单文件修订把完整程序直接嵌入主文件且不新增辅助文件；
 6. 临时调试图未被当作正式论文图；
 7. 模型、代码、结构化结果和论文使用的数据相互一致。
+8. 核心公式和约束具有独立可重算检查；代码自报状态未被当作最终数学结论，无法复算的部分被明确标为 `partially_verified` 或 `unverified`。

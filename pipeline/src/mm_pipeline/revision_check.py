@@ -1,14 +1,24 @@
 from __future__ import annotations
 
 import re
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from .common import copy_file
+from .latex_check import _compile_latex
+from .pdf_check import run_pdf_check
+from .reference_policy import thebibliography_policy_errors
 
 
 @dataclass
 class RevisionCheckResult:
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    compile_status: str = "not_requested"
+    compile_engine: str | None = None
+    pdf_check_status: str = "not_requested"
+    delivery_readiness: str = "static_only"
 
     @property
     def passed(self) -> bool:
@@ -263,7 +273,40 @@ def _check_float_layout(text: str, result: RevisionCheckResult) -> None:
         previous_boundary = section_match.end()
 
 
-def check_single_file_revision(tex_path: Path) -> RevisionCheckResult:
+def _compile_single_file(tex_path: Path, result: RevisionCheckResult) -> None:
+    with tempfile.TemporaryDirectory(prefix="mm-single-file-check-") as temp_name:
+        task_root = Path(temp_name) / "task"
+        project = task_root / "paper_stage" / "single_file"
+        project.mkdir(parents=True)
+        copy_file(tex_path, project / "main.tex")
+        compile_result = _compile_latex(
+            task_root, project, task_root / "paper_stage" / "latex_compile.log"
+        )
+        result.compile_status = str(compile_result["status"])
+        result.compile_engine = compile_result.get("engine")
+        result.warnings += [str(item) for item in compile_result.get("warnings", [])]
+        if compile_result.get("errors"):
+            result.errors += [str(item) for item in compile_result["errors"]]
+            result.delivery_readiness = str(compile_result["status"])
+            return
+        pdf_path = compile_result.get("pdf_path")
+        if not pdf_path:
+            result.errors.append("真实编译未返回可检查的 PDF")
+            result.delivery_readiness = "visual_review_required"
+            return
+        pdf_report = run_pdf_check(task_root, project, pdf_path)
+        result.pdf_check_status = str(pdf_report["status"])
+        result.errors += [str(item) for item in pdf_report.get("errors", [])]
+        result.warnings += [str(item) for item in pdf_report.get("warnings", [])]
+        if result.compile_status == "compiled_with_fallback":
+            result.delivery_readiness = "compiled_with_fallback"
+        else:
+            result.delivery_readiness = "visual_review_required"
+
+
+def check_single_file_revision(
+    tex_path: Path, *, compile_pdf: bool = False
+) -> RevisionCheckResult:
     result = RevisionCheckResult()
     tex_path = tex_path.resolve()
     if not tex_path.is_file():
@@ -280,8 +323,16 @@ def check_single_file_revision(tex_path: Path) -> RevisionCheckResult:
     _check_preamble(text, raw_text, result)
     _check_abstract(text, result)
     _check_sections(text, result)
+    result.errors.extend(thebibliography_policy_errors(text))
     _check_appendix(text, result)
     _check_float_layout(text, result)
+    if compile_pdf:
+        if result.errors:
+            result.compile_status = "not_run_due_static_errors"
+            result.pdf_check_status = "not_run"
+            result.delivery_readiness = "latex_compile_failed"
+        else:
+            _compile_single_file(tex_path, result)
     return result
 
 
@@ -291,6 +342,9 @@ def format_revision_check(tex_path: Path, result: RevisionCheckResult) -> str:
         f"单文件论文检查：{status}",
         f"文件：{tex_path.resolve()}",
         f"错误：{len(result.errors)}，警告：{len(result.warnings)}",
+        f"真实编译：{result.compile_status}",
+        f"PDF 客观检查：{result.pdf_check_status}",
+        f"交付就绪度：{result.delivery_readiness}",
     ]
     if result.errors:
         lines.append("错误项：")

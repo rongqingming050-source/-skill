@@ -1,86 +1,10 @@
-schema_name: stage_status
-schema_version: "1.0.0"
-content_version: "3.0.0"
-project_relative_path: protocols/stage_status.yaml
-stage: uninitialized
-updated_at: "1970-01-01T00:00:00+00:00"
-
-execution_status: blocked
-syntax_status: not_applicable
-schema_status: not_applicable
-structural_status: not_applicable
-semantic_status: not_applicable
-compression_status: not_applicable
-overall_status: blocked
+protocol_version: "1.0"
+stage: null
+status: pending  # pending | passed | failed | skipped
+updated_at: null
 
 input_files: []
-input_hashes: {}
-dependency_files: []
-dependency_hashes: {}
-schema_versions: {}
-semantic_profile: sprt_acceptance_sampling
-semantic_profile_version: "1.0.0"
-validator_version: "1.0.0"
 output_files: []
-output_hashes: {}
+errors: []
 
-file_counts:
-  generated: 0
-  reused: 0
-  failed: 0
-  blocked: 0
-
-validation:
-  yaml_parse: not_applicable
-  schema: not_applicable
-  formula_round_trip: not_applicable
-  required_fields: not_applicable
-  stable_ids: not_applicable
-  semantic_items: not_applicable
-  branch_coverage: not_applicable
-  figure_table_interfaces: not_applicable
-  source_trace: not_applicable
-
-content_counts:
-  parameters: 0
-  formulas: 0
-  assumptions: 0
-  symbols: 0
-  figures: 0
-  tables: 0
-  conflicts: 0
-
-compression:
-  original_characters: 0
-  default_read_characters: 0
-  ratio: 0.0
-  target: 0.60
-  status: not_applicable
-  warning: false
-  reason: null
-  removable_redundancy_detected: false
-  audit_completed: false
-  audit_file: null
-  compression_views:
-    paper_master_default_read:
-      characters: 0
-      ratio: 0.0
-      files: []
-    implementation_default_read:
-      characters: 0
-      ratio: 0.0
-      files: []
-  numerator_files: []
-  denominator_files: []
-
-warnings: []
-failure_reasons:
-  - stage_not_initialized
-retry_targets: []
-
-execution:
-  commands: []
-  exit_codes: []
-  log_paths: []
-
-artifact_cache: {}
+details: {}

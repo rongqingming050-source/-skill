@@ -1,51 +1,48 @@
-# 最小流水线实施报告
+# 当前流水线实施说明
 
-## 实施范围
+## 范围与边界
 
-本次只新增文件驱动的最小闭环，复用现有代码手、画图手和论文手。主控不读题建模、不修改已确认模型、不自动修复阶段内容，也未创建新的 subagent。
+流水线只接收已经确认的任务拆分、模型、公式、算法和结果接口，不负责读题、选择模型或修改模型。主控负责协议检查、执行、独立复核、绘图、论文组织和交付门禁；阶段失败时生成结构化问题单并停止。
 
-## 新增文件
+题目预处理功能及其协议、测试、兼容入口和说明文件已经删除。竞赛题目、题目附件、内部成果和程序输出不得进入参考文献，规则已同时落实到标准化、输入门、论文生成、修订检查和 LaTeX 检查。
 
-- 入口与文档：`pipeline/run_pipeline.py`、`pipeline/README.md`、`pipeline/requirements.txt`。
-- 流水线实现：`pipeline/src/mm_pipeline/` 下的 `common.py`、`normalization.py`、`gate.py`、`code_stage.py`、`executor.py`、`review.py`、`plotting.py`、`paper.py`、`consistency.py`、`latex_check.py`、`orchestrator.py`、`cli.py`。
-- 协议模板：`protocols/stage_status.yaml`、`protocols/consistency_issue.yaml`。
-- 测试：`pipeline/tests/test_pipeline.py`。
-- 最小示例：`pipeline/examples/minimal/input_bundle.yaml`、`source/`、`attachments/`、`code_seed/`。
-- 实际示例输出：`pipeline/examples/minimal/demo_run/`，其中 `final_output/` 可整体上传 Overleaf。
+## 三项高优先级改进
 
-## 修改文件
+### 1. 独立数学复核
 
-- `README.md`、`project.example.yaml`：说明最小流水线入口、边界与配置。
-- `代码手/SKILL.md`：补充隔离执行交付结构，禁止默认商业依赖并要求开源替代。
-- `画图手/SKILL.md`：补充正式 PDF/PNG、绘图脚本和数据哈希清单。
-- `论文手/SKILL.md`：补充最终 Overleaf 目录、摘要最后生成和错误回退约束。
+- 新增版本化 `verification_spec.yaml`，支持逐行关系、聚合关系、证据存在性和有理由的不适用项。
+- 审查器从正式 CSV/JSON 重新计算公式关系和约束，不读取程序自报的约束或收敛状态作为最终结论。
+- 核心公式、目标与约束必须被检查项覆盖；缺失时自动生成阻断级 `unverified` 项，`not_applicable` 不能绕过核心对象复算。
+- `model_tags` 只描述已有模型；只有显式 `evidence_profiles` 才加载优化、预测、分类、随机、时序、微分方程、评价或敏感性证据要求，不反向参与模型选择。
+- 状态区分 `verified`、`partially_verified`、`unverified` 和 `failed`。证据不足可继续生成受限草稿，但最终交付状态为 `verification_incomplete`。
 
-## 问题处理
+### 2. 动态论文结构与证据约束表达
 
-1. 增量标准化严格按核心文件、派生文件两阶段逐个原子写入；每个 YAML 写入后重新解析和检查字段。已有成功文件再次运行时跳过，单文件可用 `--retry-file` 重试。
-2. 输入门检查逐问映射、变量单位、LaTeX 括号、目标/公式/约束、算法入口、来源文件、逐问输出、来源引用、冲突和无来源推断；失败更新 `normalization_report.md` 并停止。
-3. 代码阶段复制已确认实现，输出固定目录、依赖报告和代码清单；不生成求解逻辑，也不改模型。
-4. 执行器创建每任务虚拟环境，记录安装日志、stdout、stderr、退出码、超时和尝试次数；失败返回代码手，同一失败任务复用环境，超限返回主控。
-5. 结果审查覆盖文件存在性、CSV/JSON 解析、NaN/无穷值、约束、收敛、逐问答案和公式实现映射。
-6. 正式绘图只读取审核通过的 CSV/JSON，复用现有折线图模板，输出 PDF、PNG、脚本、任务规格和带源哈希的图表清单；不使用调试图。
-7. 论文阶段生成 `ctexart` 多章节工程、公式、三线表、PDF 图引用、交叉引用、BibTeX 和 `listings` 代码附录；摘要最后写入。
-8. 一致性检查按原题、模型、代码、结果、图表、论文核对题号、ID 和文件哈希；代码结果变化会使审查、图表和论文失效，并生成结构化问题单。
-9. LaTeX 检查覆盖花括号、环境、相对路径、图表公式引用、文献键和特殊字符；在临时目录调用 XeLaTeX，不向正式工程交付论文 PDF。
+- `paper.section_plan` 已结构化，章节可按题目启用、改名、合并、复用，并可限定 `question_ids`、`model_ids` 和依赖关系。
+- `main.tex` 根据计划动态组织章节，不再固定输出背景、模型、算法、结果、结论和附录全套结构。
+- 输入门验证每一问均有唯一结果承载位置，每个模型和算法只完整呈现一次；共享内容必须用 `reuse` 显式指向前文。
+- 公式段从用途、解释和输出接口生成；算法段从已确认的输入、阶段和输出生成，删除内部流水线话术。
+- 新增内容检查报告，扫描内部术语、重复段首和固定句框。
+- 结构化强声明必须关联结果、图表或独立验证检查；全局最优、高可靠性和显著优越性还必须匹配专用证据类型。证据不足时阻断声明，不静默改弱，也不补造依据。
 
-## 测试结果
+### 3. 真实 LaTeX 编译与 PDF 客观检查
 
-- `python -m unittest discover -s pipeline/tests -v`：4 项全部通过。
-- 覆盖：增量文件不重写、冲突停门、执行失败返回代码手且复用环境、端到端闭环、代码结果变化后的下游失效路由。
-- 端到端命令已成功执行，所有十个阶段状态均为 `passed`，最终工程位于 `pipeline/examples/minimal/demo_run/final_output/`。
-- 三个修改后的 `SKILL.md` 已通过 `skill-creator/scripts/quick_validate.py` 校验。
+- 编译顺序为 `latexmk + XeLaTeX`、多轮 XeLaTeX、Tectonic。
+- 找不到编译器时状态为 `blocked_missing_latex_engine` 并停止；Tectonic 成功时标记 `compiled_with_fallback`，不能冒充 XeLaTeX 验收完成。
+- 编译日志检查致命错误、未解析引用、严重 Overfull box、Underfull box 和缺失字符。
+- 完整编译输出以 `latex_compile_output.txt` 随工程保留，独立验证摘要复制到 `results/verification_summary.yaml`，最终清单不再引用交付目录外的证据路径。
+- PyMuPDF 检查空白页、页面越界、疑似缺字/乱码、异常稀疏页和孤立标题，并生成逐页 PNG 供人工复核。
+- 表格跨页、浮动体位置和整体观感继续列为人工检查项；正式交付目录仍只包含 `.tex` 工程，不包含本地编译 PDF。
+- 单文件 `check-revision --compile` 在隔离临时目录执行同样的真实编译和 PDF 客观检查，结束后删除全部临时产物，并保留人工视觉复核状态。
 
-## LaTeX 编译状态
+## 验收结果
 
-本机没有 XeLaTeX、latexmk 和 BibTeX。静态 LaTeX 检查通过；真实编译未执行，状态明确记录为 `skipped_missing_xelatex`。没有声称编译通过，需在 Overleaf 选择 XeLaTeX 后完成编译。
+- `python -m pytest -q -p no:cacheprovider`：34 项通过。
+- `代码手/SKILL.md` 与 `论文手/SKILL.md` 均通过 `skill-creator/scripts/quick_validate.py`。
+- 本机当前未安装 XeLaTeX、latexmk 或 Tectonic。测试通过受控编译替身验证成功路径，并单独验证缺少引擎时的阻断路径；在本机直接运行完整示例会按设计停在真实编译门。
 
-## 尚存边界
+## 保留边界
 
-- 内置正式绘图适配器目前只覆盖折线图；其他图型需由现有画图手补充适配后，从 plotting 阶段续跑。
-- 主控不调用 LLM，也不把自由文本自动推断成模型；输入必须先由用户或外部 AI 确认并结构化。
-- 流水线只做校验和路由，不实现自动代码修复、自动论文修补或反馈自循环。这是有意保留的系统边界。
-
+- 通用表达式引擎只能复算协议明确描述的数值关系；专业统计或数值分析证据仍需上游提供相应数据和检查契约。
+- PDF 自动检查只处理可客观判定的问题，不能替代最终人工视觉审阅。
+- 单文件 `check-revision` 默认是只读静态检查；可增加 `--compile` 做临时真实编译和客观页面检查，但未经人工逐页浏览仍保留 `visual_review_required`。

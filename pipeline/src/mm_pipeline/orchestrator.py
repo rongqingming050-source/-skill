@@ -34,7 +34,18 @@ def publish_final(task_root: Path, project: Path, compile_status: str) -> Path:
             generated.unlink()
     manifest_path = final / "project_manifest.yaml"
     manifest = load_yaml(manifest_path)
-    manifest["status"] = "ready_for_overleaf"
+    review = load_yaml(task_root / "code_stage" / "result_review.yaml")
+    verification_status = review.get("verification_status", "unverified")
+    pdf_check_status = manifest.get("latex_check", {}).get("pdf_check_status", "not_run")
+    if verification_status != "verified":
+        delivery_status = "verification_incomplete"
+    elif compile_status == "compiled_with_fallback":
+        delivery_status = "compiled_with_fallback"
+    elif compile_status == "passed_xelatex" and pdf_check_status in {"passed", "passed_with_warnings"}:
+        delivery_status = "ready_for_overleaf"
+    else:
+        delivery_status = "visual_review_required"
+    manifest["status"] = delivery_status
     manifest["format"] = "tex"
     manifest["main_file"] = "main.tex"
     manifest["primary_document_format"] = "tex"
@@ -43,6 +54,7 @@ def publish_final(task_root: Path, project: Path, compile_status: str) -> Path:
     manifest["compiled_pdf_is_delivery"] = False
     manifest["official_pdf_included"] = False
     manifest["latex_check"]["compile_status"] = compile_status
+    manifest["verification_status"] = verification_status
     manifest["files"] = sorted(relative_to(path, final) for path in final.rglob("*") if path.is_file() and path != manifest_path)
     dump_yaml(manifest_path, manifest)
     required = [
@@ -53,7 +65,10 @@ def publish_final(task_root: Path, project: Path, compile_status: str) -> Path:
         final / "references.bib",
         final / "source_code",
         final / "results",
+        final / "results" / "verification_summary.yaml",
         final / "latex_check_report.md",
+        final / "latex_compile_output.txt",
+        final / "pdf_check_report.yaml",
         manifest_path,
     ]
     missing = [str(path) for path in required if not path.exists()]
@@ -61,7 +76,20 @@ def publish_final(task_root: Path, project: Path, compile_status: str) -> Path:
         raise PipelineError("delivery", ["最终工程缺少: " + ", ".join(missing)], return_to="paper_hand")
     if not manifest["main_file"].lower().endswith(".tex"):
         raise PipelineError("delivery", ["最终论文主文件必须是 .tex 文件"], return_to="paper_hand")
-    write_stage_status(task_root, "delivery", "passed", inputs=[project], outputs=[final], details={"compile_status": compile_status, "pdf_delivered": False})
+    write_stage_status(
+        task_root,
+        "delivery",
+        "passed",
+        inputs=[project],
+        outputs=[final],
+        details={
+            "delivery_status": delivery_status,
+            "verification_status": verification_status,
+            "compile_status": compile_status,
+            "pdf_check_status": pdf_check_status,
+            "pdf_delivered": False,
+        },
+    )
     return final
 
 

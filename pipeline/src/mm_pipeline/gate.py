@@ -4,6 +4,9 @@ from pathlib import Path
 from typing import Any
 
 from .common import PipelineError, atomic_write_text, load_yaml, resolve_from, write_stage_status
+from .reference_policy import validate_reference_config
+from .section_plan import analyze_section_plan
+from .verification import PROFILE_REQUIREMENTS
 
 
 def _balanced_latex(value: str) -> bool:
@@ -58,6 +61,7 @@ def run_input_gate(task_root: Path) -> None:
         "symbol_table.yaml",
         "algorithm_spec.yaml",
         "output_requirements.yaml",
+        "verification_spec.yaml",
         "figure_requirements.yaml",
         "paper_requirements.yaml",
         "source_trace.yaml",
@@ -76,11 +80,15 @@ def run_input_gate(task_root: Path) -> None:
     algorithms = load_yaml(package / "algorithm_spec.yaml")["algorithms"]
     output_spec = load_yaml(package / "output_requirements.yaml")
     outputs = output_spec["outputs"]
+    verification = load_yaml(package / "verification_spec.yaml")
+    figure_requirements = load_yaml(package / "figure_requirements.yaml")
+    paper_requirements = load_yaml(package / "paper_requirements.yaml")
     trace = load_yaml(package / "source_trace.yaml")
     manifest = load_yaml(package / "project_manifest.yaml")
     input_path = Path(manifest["source_bundle"])
     input_base = input_path.parent
     errors: list[str] = []
+    errors += validate_reference_config(paper_requirements)
 
     source_ids = {item["source_id"] for item in problem["sources"]}
     for source in problem["sources"]:
@@ -91,6 +99,7 @@ def run_input_gate(task_root: Path) -> None:
 
     question_ids = {item["question_id"] for item in problem["questions"]}
     output_ids = {item["output_id"] for item in outputs}
+    figure_ids = {item["figure_id"] for item in figure_requirements.get("figures", [])}
     covered_by_model: set[str] = set()
     for model in models:
         model_qids = set(model.get("question_ids", []))
@@ -129,6 +138,28 @@ def run_input_gate(task_root: Path) -> None:
             errors.append(f"变量 {symbol['symbol_id']} 缺少来源")
 
     model_ids = {item["model_id"] for item in models}
+    artifact_owners: dict[str, str] = {}
+    for model in models:
+        for key, id_key in (
+            ("formulas", "formula_id"),
+            ("constraints", "constraint_id"),
+            ("objectives", "objective_id"),
+        ):
+            for item in model.get(key, []):
+                artifact_id = str(item[id_key])
+                if artifact_id in artifact_owners:
+                    errors.append(f"公式/目标/约束 ID 重复: {artifact_id}")
+                else:
+                    artifact_owners[artifact_id] = str(model["model_id"])
+    artifact_ids = set(artifact_owners)
+    for model in models:
+        if model.get("model_selection_locked") is not True:
+            errors.append(f"模型 {model['model_id']} 未锁定，论文流水线禁止参与模型选择")
+        unknown_profiles = sorted(set(model.get("evidence_profiles", [])) - set(PROFILE_REQUIREMENTS))
+        if unknown_profiles:
+            errors.append(
+                f"模型 {model['model_id']} 使用未知 evidence_profiles: {', '.join(unknown_profiles)}"
+            )
     for algorithm in algorithms:
         if algorithm.get("model_id") not in model_ids:
             errors.append(f"算法 {algorithm['algorithm_id']} 对应未知模型 {algorithm.get('model_id')}")
@@ -171,6 +202,73 @@ def run_input_gate(task_root: Path) -> None:
         if not output.get("fields"):
             errors.append(f"输出 {output['output_id']} 缺少字段定义")
 
+    verification_ids: set[str] = set()
+    for check in verification.get("checks", []):
+        check_id = str(check.get("check_id"))
+        if check_id in verification_ids:
+            errors.append(f"验证项重复: {check_id}")
+        verification_ids.add(check_id)
+        if check.get("model_id") and check.get("model_id") not in model_ids:
+            errors.append(f"验证项 {check_id} 对应未知模型 {check.get('model_id')}")
+        if check.get("output_id") and check.get("output_id") not in output_ids:
+            errors.append(f"验证项 {check_id} 对应未知输出 {check.get('output_id')}")
+        unknown_artifacts = sorted(set(check.get("covers", [])) - artifact_ids)
+        if unknown_artifacts:
+            errors.append(f"验证项 {check_id} 覆盖未知公式/约束/目标: {', '.join(unknown_artifacts)}")
+        covered = set(check.get("covers", [])) & artifact_ids
+        if covered and not check.get("model_id"):
+            errors.append(f"验证项 {check_id} 覆盖模型对象时必须提供 model_id")
+        elif check.get("model_id"):
+            wrong_owner = sorted(
+                artifact_id
+                for artifact_id in covered
+                if artifact_owners[artifact_id] != str(check.get("model_id"))
+            )
+            if wrong_owner:
+                errors.append(
+                    f"验证项 {check_id} 覆盖了其他模型的对象: {', '.join(wrong_owner)}"
+                )
+
+    for section in paper_requirements.get("section_plan", []):
+        section_id = section.get("section_id")
+        unknown_questions = sorted(set(section.get("question_ids", [])) - question_ids)
+        unknown_models = sorted(set(section.get("model_ids", [])) - model_ids)
+        if unknown_questions:
+            errors.append(f"论文章节 {section_id} 引用未知题号: {', '.join(unknown_questions)}")
+        if unknown_models:
+            errors.append(f"论文章节 {section_id} 引用未知模型: {', '.join(unknown_models)}")
+    enabled_sections = [
+        section
+        for section in paper_requirements.get("section_plan", [])
+        if section.get("enabled", True)
+    ]
+    plan_analysis = analyze_section_plan(enabled_sections, problem["questions"], models, algorithms)
+    errors += plan_analysis["errors"]
+    for claim in paper_requirements.get("claims", []):
+        if claim.get("question_id") not in question_ids:
+            errors.append(f"论文结论 {claim.get('claim_id')} 引用未知题号 {claim.get('question_id')}")
+        unknown_evidence = sorted(set(claim.get("evidence_check_ids", [])) - verification_ids)
+        if unknown_evidence:
+            errors.append(
+                f"论文结论 {claim.get('claim_id')} 引用未知验证项: {', '.join(unknown_evidence)}"
+            )
+        unknown_results = sorted(set(claim.get("result_ids", [])) - output_ids)
+        unknown_figures = sorted(
+            set(claim.get("figure_ids", [])) - figure_ids
+        )
+        if unknown_results:
+            errors.append(
+                f"论文结论 {claim.get('claim_id')} 引用未知结果: {', '.join(unknown_results)}"
+            )
+        if unknown_figures:
+            errors.append(
+                f"论文结论 {claim.get('claim_id')} 引用未知图表: {', '.join(unknown_figures)}"
+            )
+        if not any(
+            claim.get(field) for field in ("evidence_check_ids", "result_ids", "figure_ids")
+        ):
+            errors.append(f"论文结论 {claim.get('claim_id')} 没有证据引用")
+
     if problem.get("conflicts"):
         errors += [f"未解决冲突: {item}" for item in problem["conflicts"]]
     if problem.get("unsupported_inferences"):
@@ -183,4 +281,3 @@ def run_input_gate(task_root: Path) -> None:
         write_stage_status(task_root, "input_gate", "failed", inputs=input_files, outputs=[report], errors=errors)
         raise PipelineError("input_gate", errors, return_to="user")
     write_stage_status(task_root, "input_gate", "passed", inputs=input_files, outputs=[report])
-

@@ -1,0 +1,19 @@
+protocol_version: "1.0"
+task_id: null
+critical_unverified_blocks_delivery: true
+
+checks:
+  - check_id: null
+    model_id: null
+    check_type: row_relation  # row_relation | aggregate_relation | evidence_presence | not_applicable
+    evidence_type: null  # 如 formula_recalculation、constraint_feasibility、optimality_certificate
+    severity: blocking  # blocking | warning
+    output_id: null
+    left_expression: null
+    operator: null
+    right_expression: null
+    tolerance:
+      absolute: 0.0
+      relative: 0.0
+    unit: null
+    covers: []  # 公式、目标或约束 ID；not_applicable 不能替代核心对象复算

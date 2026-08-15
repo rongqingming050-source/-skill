@@ -32,6 +32,9 @@ defaults:
   paper_external_assets: false
   paper_figure_mode: embedded_latex
   paper_appendix_language: Python
+  critical_unverified_blocks_delivery: true
+  require_real_latex_compilation: true
+  require_pdf_objective_check: true
 
 automation:
   enabled: true

@@ -19,6 +19,9 @@ delivery:
   files: []
   latex_engine: xelatex
   compilation_status: not_requested
+  pdf_check_status: not_requested
+  verification_status: unverified
+  delivery_status: draft  # draft | verification_incomplete | verification_failed | latex_compile_failed | visual_review_required | compiled_with_fallback | blocked_missing_latex_engine | ready_for_overleaf
 
 sections:
   - section_id: null
@@ -31,6 +34,7 @@ traceability:
   result_sources: []
   figure_sources: []
   validation_sources: []
+  verification_summary: null
 
 quality_checks:
   requested_scope_only: pending
@@ -46,6 +50,13 @@ quality_checks:
   question_coverage: pending
   symbol_and_unit_consistency: pending
   figure_cross_references: pending
+  references_external_and_cited_only: pending
+  no_problem_or_attachment_references: pending
   evidence_boundaries: pending
+  independent_math_recalculation: pending
+  structured_section_plan: pending
+  content_template_trace_check: pending
+  real_latex_compilation: pending
+  pdf_objective_page_check: pending
 
 unresolved_items: []

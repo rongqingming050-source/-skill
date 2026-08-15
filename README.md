@@ -8,10 +8,10 @@
 
 | 模块 | 主要功能 | 典型产物 |
 | --- | --- | --- |
-| **代码手** | 将已确认的模型转成可复现程序，执行计算、验证和结果审查 | CSV/JSON 结果、验证记录、结果清单 |
+| **代码手** | 将已确认的模型转成可复现程序，导出可供独立复算的结果和验证证据 | CSV/JSON 结果、验证契约、结果清单 |
 | **画图手** | 根据真实结果选择图表类型、统一样式并生成论文级图表 | PDF/PNG 图、图表规格、数据来源与哈希记录 |
 | **论文手** | 将模型、公式、结果、图表和验证证据组织成中文数学建模论文 | `main_revised.tex` 或多文件 `ctexart` 工程 |
-| **文件驱动流水线** | 串联标准化、输入门、代码、绘图、论文和一致性检查 | 阶段状态、结构化问题单、`final_output/` |
+| **文件驱动流水线** | 串联标准化、独立数学复核、动态论文生成、真实编译和 PDF 页面检查 | 阶段状态、结构化问题单、`final_output/` |
 
 ## 工作方式
 
@@ -43,7 +43,6 @@
 ├── protocols/                 # 模块之间的成果包与阶段状态协议
 ├── pipeline/                  # 最小文件驱动流水线、测试和示例输入
 ├── project.example.yaml       # 最小人工配置示例
-├── NO_PREPROCESSOR_MODE.md    # 预处理器关闭说明
 └── README.md
 ```
 
@@ -59,6 +58,8 @@
 ```powershell
 python -m pip install -r pipeline/requirements.txt
 ```
+
+- 最终版式验收需要 `latexmk + XeLaTeX` 或 XeLaTeX；Tectonic 只作为后备编译器。找不到可用引擎时流水线会明确阻断，不再用静态检查代替真实编译。
 
 ### 运行最小示例
 
@@ -76,6 +77,8 @@ pipeline/examples/minimal/demo_run/final_output/
 
 其中主文件固定为 `main.tex`。PDF 只用于本地编译检查或预览，正式交付仍以 `.tex` 文件为准。
 
+结果中的数学状态来自 `verification_spec.yaml` 对正式 CSV/JSON 的独立复算，不采信主程序在 `validation.json` 中自报的通过状态。章节顺序由输入中的结构化 `paper.section_plan` 控制；证据不充分的强结论会被阻断，不会为了生成完整论文而自动降调或补写。
+
 ### 修订已有单文件论文
 
 当已有一份 `.tex` 主文件，只需要修改指定章节、公式、图表或排版时，使用单文件修订模式：
@@ -84,18 +87,9 @@ pipeline/examples/minimal/demo_run/final_output/
 python pipeline/run_pipeline.py check-revision --tex <main_revised.tex>
 ```
 
-该检查会核对文档类、章节编号、摘要排版、环境闭合、禁用命令、附录边界和图表浮动边界等规则。完整规范见 [`论文手/knowledge/single_file_revision_standard.md`](论文手/knowledge/single_file_revision_standard.md)。
+该命令只做静态规则检查，会核对文档类、章节编号、摘要排版、环境闭合、禁用命令、附录边界和图表浮动边界等规则；未另外执行真实编译时不能据此声称最终版式已经验收。完整规范见 [`论文手/knowledge/single_file_revision_standard.md`](论文手/knowledge/single_file_revision_standard.md)。
 
-### 预处理多份小问稿
-
-如果输入来自多份独立的小问建模稿，可以先逐问预处理，再合并为主控读取的成果包：
-
-```powershell
-python pipeline/run_pipeline.py preprocess-question --source <第一问建模稿.md> --question-id q1 --output-root preprocessor_output
-python pipeline/run_pipeline.py merge-preprocessed --output-root preprocessor_output
-```
-
-预处理器只负责拆解、去重、归档和合并，不重新设计模型，也不直接生成最终论文。
+如需在不污染单文件交付目录的前提下执行临时真实编译和 PDF 客观检查，增加 `--compile`；检查结束后临时 PDF 和逐页图会被删除，状态仍保留 `visual_review_required` 供人工终审。
 
 ## 设计边界
 

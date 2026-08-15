@@ -9,7 +9,7 @@ xelatex main.tex
 
 第二次编译用于更新目录和交叉引用。
 
-单文件修订模式不使用 `\input`、`\include`、`\includegraphics`、独立 `.bib` 或外部代码文件。图形直接用 TikZ/pgfplots 写入主文件，参考文献使用 `thebibliography`，附录代码直接写入 `lstlisting`。`sections/` 目录只保留为历史多文件流水线素材，不属于单文件交付。
+单文件修订模式不使用 `\input`、`\include`、`\includegraphics`、独立 `.bib` 或外部代码文件。图形直接用 TikZ/pgfplots 写入主文件，参考文献使用 `thebibliography`，附录代码直接写入 `lstlisting`。参考文献只填写正文实际引用的外部文献；竞赛题目及其附件是题设和数据来源，不得列入参考文献或使用 `\cite` 引用。`sections/` 目录只保留为历史多文件流水线素材，不属于单文件交付。
 
 提交前运行只读检查：
 

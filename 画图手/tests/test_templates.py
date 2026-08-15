@@ -6,7 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import matplotlib
 import numpy as np
+
+matplotlib.use("Agg", force=True)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,6 +20,14 @@ sys.path.insert(0, str(TEMPLATE_DIR))
 class TemplateSmokeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        for module_name in (
+            "_style", "line_chart", "grouped_bar", "heatmap", "sensitivity_plot",
+            "scatter_fit", "residual_plot", "distribution_box", "multi_panel",
+            "spatial_result", "3d_surface", "3d_scatter_path", "3d_multi_panel",
+            "3d_geometry", "contour_with_surface",
+        ):
+            sys.modules.pop(module_name, None)
+        importlib.invalidate_caches()
         cls.line = importlib.import_module("line_chart")
         cls.bar = importlib.import_module("grouped_bar")
         cls.heatmap = importlib.import_module("heatmap")

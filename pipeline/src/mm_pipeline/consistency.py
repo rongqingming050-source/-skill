@@ -28,6 +28,7 @@ def run_consistency_check(task_root: Path, project: Path) -> None:
     required_figures = load_yaml(task_root / "normalized_package" / "figure_requirements.yaml")["figures"]
     code = load_yaml(task_root / "code_stage" / "code_manifest.yaml")
     review = load_yaml(task_root / "code_stage" / "result_review.yaml")
+    verification = load_yaml(task_root / "code_stage" / "verification_summary.yaml")
     figures = load_yaml(task_root / "figure_stage" / "figure_manifest.yaml")
     paper = load_yaml(project / "project_manifest.yaml")
     errors: list[dict[str, Any]] = []
@@ -55,6 +56,30 @@ def run_consistency_check(task_root: Path, project: Path) -> None:
         _record(errors, "paper", "formula_paper_mismatch", "论文公式清单与标准化模型不一致", [relative_to(project / "project_manifest.yaml", task_root)], "paper_hand", ["paper", "final_consistency_check", "latex_check"])
     if review.get("status") != "passed":
         _record(errors, "code", "review_not_passed", "结果审查未通过", ["code_stage/result_review.yaml"], "code_hand", ["execution", "result_review", "plotting", "paper", "final_consistency_check", "latex_check"])
+    if verification.get("overall_status") == "failed":
+        _record(errors, "code", "mathematical_verification_failed", "独立数学复核失败", ["code_stage/verification_summary.yaml"], "code_hand", ["execution", "result_review", "plotting", "paper", "final_consistency_check", "latex_check"])
+    if paper.get("verification", {}).get("status") != verification.get("overall_status"):
+        _record(errors, "paper", "verification_claim_mismatch", "论文记录的验证状态与独立复核不一致", ["code_stage/verification_summary.yaml", relative_to(project / "project_manifest.yaml", task_root)], "paper_hand", ["paper", "final_consistency_check", "latex_check"])
+    copied_verification = project / str(
+        paper.get("verification", {}).get("source", "results/verification_summary.yaml")
+    )
+    source_verification = task_root / "code_stage" / "verification_summary.yaml"
+    if (
+        not copied_verification.is_file()
+        or sha256_file(copied_verification) != sha256_file(source_verification)
+    ):
+        _record(
+            errors,
+            "paper",
+            "verification_evidence_mismatch",
+            "论文工程中的独立验证摘要缺失或已变化",
+            [
+                "code_stage/verification_summary.yaml",
+                relative_to(copied_verification, task_root),
+            ],
+            "paper_hand",
+            ["paper", "final_consistency_check", "latex_check"],
+        )
 
     code_results = {item["output_id"]: item for item in code["result_files"]}
     for result_id, item in code_results.items():

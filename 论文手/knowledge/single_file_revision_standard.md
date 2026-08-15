@@ -15,6 +15,8 @@
 - 使用 `ctexart`，兼容 XeLaTeX。
 - 禁止 `\input`、`\include`、`\includegraphics`、`\lstinputlisting`、独立 `.bib` 和外部章节 `.tex`。
 - 参考文献使用内嵌 `thebibliography`。
+- 参考文献只保留正文实际引用的外部学术文献、标准或技术资料；竞赛题目、题目标题、题目文字、题目附件及其 Excel/数据文件、内部成果、代码、运行输出和本文结果不得写入 `thebibliography`，也不得使用对应的 `\cite`。题目与附件只能在正文中作为题设或数据来源说明，不作为参考文献。
+- 静态规则通过不等于版式验收完成；可在隔离临时目录执行真实 LaTeX 编译和 PDF 客观检查，但检查产物必须在结束后删除，且未经人工逐页浏览时状态保持 `visual_review_required`。
 - 正式图使用 TikZ、pgfplots 或根据已确认 MATLAB 计算逻辑转写的内嵌 LaTeX 图形。
 - 未明确要求时不生成 PDF；最终交付不附带 PNG、CSV、JSON 或独立 Python 文件。
 - 检查过程只向终端汇报，不创建额外检查报告。

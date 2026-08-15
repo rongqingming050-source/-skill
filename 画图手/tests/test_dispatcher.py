@@ -5,8 +5,11 @@ import sys
 import unittest
 from pathlib import Path
 
+import matplotlib
 import numpy as np
 import yaml
+
+matplotlib.use("Agg", force=True)
 
 
 ROOT = Path(__file__).resolve().parents[2]

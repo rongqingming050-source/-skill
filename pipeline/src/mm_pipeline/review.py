@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .common import PipelineError, atomic_write_text, create_issue, dump_yaml, load_yaml, relative_to, sha256_file, write_stage_status
+from .verification import run_verification
 
 
 def _find_nonfinite(value: Any, location: str = "root") -> list[str]:
@@ -93,16 +94,41 @@ def run_result_review(task_root: Path) -> None:
             validation = json.loads(validation_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             validation = {}
-        checks = validation.get("constraint_checks", [])
-        if not checks or any(item.get("status") != "passed" for item in checks):
-            errors.append("约束检查缺失或未全部通过")
-        convergence = validation.get("convergence", {})
-        if convergence.get("required") and convergence.get("status") != "converged":
-            errors.append("优化算法未收敛")
         question_ids = {item["question_id"] for item in load_yaml(task_root / "normalized_package" / "problem_map.yaml")["questions"]}
         answer_ids = {item.get("question_id") for item in validation.get("question_answers", [])}
         if question_ids - answer_ids:
             errors.append("结果不能回答问题: " + ", ".join(sorted(question_ids - answer_ids)))
+
+    verification = run_verification(task_root)
+    verification_path = stage / "verification_summary.yaml"
+    dump_yaml(verification_path, verification)
+    if verification["overall_status"] == "failed":
+        failed_ids = ", ".join(verification["failed_items"])
+        errors.append("独立数学复核失败: " + failed_ids)
+
+    constraint_ids = {
+        str(constraint["constraint_id"])
+        for model in model_spec["models"]
+        for constraint in model.get("constraints", [])
+    }
+    constraints_satisfied = all(
+        any(
+            constraint_id in {str(item) for item in check.get("covers", [])}
+            and check.get("status") == "verified"
+            for check in verification["checks"]
+        )
+        for constraint_id in constraint_ids
+    )
+    convergence_checks = [
+        check
+        for check in verification["checks"]
+        if check.get("evidence_type") == "convergence"
+    ]
+    convergence_accepted = (
+        all(check.get("status") == "verified" for check in convergence_checks)
+        if convergence_checks
+        else None
+    )
 
     review_path = stage / "result_review.yaml"
     review_payload = {
@@ -110,10 +136,12 @@ def run_result_review(task_root: Path) -> None:
         "execution_succeeded": execution_state.get("status") == "passed",
         "output_files_complete": not any("缺失" in item for item in errors),
         "finite_values": not any("NaN" in item or "无穷" in item for item in errors),
-        "constraints_satisfied": not any("约束" in item for item in errors),
-        "convergence_accepted": not any("收敛" in item for item in errors),
+        "constraints_satisfied": constraints_satisfied,
+        "convergence_accepted": convergence_accepted,
         "answers_all_questions": not any("不能回答" in item for item in errors),
         "implementation_matches_model": not any("覆盖公式" in item for item in errors),
+        "verification_status": verification["overall_status"],
+        "verification_summary": "code_stage/verification_summary.yaml",
         "errors": errors,
     }
     dump_yaml(review_path, review_payload)
@@ -124,6 +152,7 @@ def run_result_review(task_root: Path) -> None:
         f"- 状态：`{'review_failed' if errors else 'review_passed'}`\n"
         "- 模型、目标、约束和核心假设：未修改\n"
         "- 正式论文图：未生成\n\n"
+        f"- 独立数学复核：`{verification['overall_status']}`\n"
         "## 审查问题\n\n" + ("\n".join(f"- {item}" for item in errors) if errors else "- 无。") + "\n",
     )
     if errors:
@@ -136,7 +165,13 @@ def run_result_review(task_root: Path) -> None:
             rerun_required=["execution", "result_review", "plotting", "paper", "final_consistency_check", "latex_check"],
             message="；".join(errors),
         )
-        write_stage_status(task_root, "result_review", "failed", inputs=[manifest_path], outputs=[review_path, issue], errors=errors)
+        write_stage_status(task_root, "result_review", "failed", inputs=[manifest_path], outputs=[review_path, verification_path, issue], errors=errors)
         raise PipelineError("result_review", errors, return_to="code_hand")
-    write_stage_status(task_root, "result_review", "passed", inputs=[manifest_path], outputs=[review_path])
-
+    write_stage_status(
+        task_root,
+        "result_review",
+        "passed",
+        inputs=[manifest_path, task_root / "normalized_package" / "verification_spec.yaml"],
+        outputs=[review_path, verification_path],
+        details={"verification_status": verification["overall_status"]},
+    )

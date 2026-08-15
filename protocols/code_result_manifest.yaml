@@ -11,7 +11,7 @@ runtime:
   entrypoint: null
 
 result_files:
-  - result_id: null
+  - output_id: null
     path: null
     format: csv  # csv | json
     description: null
@@ -27,7 +27,10 @@ diagnostics:
     source_step: null
 
 validation:
-  status: pending  # pending | passed | failed
+  producer_reported_status: not_reviewed  # 仅为代码端自报，不作为最终数学结论
+  verification_contract: protocols/verification_spec.yaml
+  independent_status: pending  # verified | partially_verified | unverified | failed
+  verification_summary: null  # 由独立审查器生成
   constraint_checks: []
   baseline_checks: []
   stability_checks: []

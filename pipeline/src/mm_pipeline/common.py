@@ -3,7 +3,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import shutil
 import tempfile
 from datetime import datetime, timezone
@@ -20,28 +19,6 @@ class PipelineError(RuntimeError):
         self.messages = [str(item) for item in messages]
         self.return_to = return_to
         super().__init__("; ".join(self.messages))
-
-class LatexString(str):
-    """A string subclass that serializes as a YAML literal block scalar ``|-``.
-
-    Only fields explicitly wrapped in :class:`LatexString` are affected; all
-    other strings keep PyYAML's default representation. This keeps LaTeX
-    formulas round-trip safe without changing the rest of the serialization.
-    """
-
-    __slots__ = ()
-
-class _LatexDumper(yaml.SafeDumper):
-    """SafeDumper variant that emits :class:`LatexString` as ``|-``."""
-
-def _represent_latex_string(dumper: yaml.Dumper, data: LatexString) -> yaml.nodes.ScalarNode:
-    # literal block scalar (|); PyYAML emits |-\n  ... for strings without a
-    # trailing newline, preserving backslashes, braces, spaces and newlines
-    # verbatim. Using style="|" (not "literal") is required because PyYAML's
-    # emitter only honors the style when it matches one of '', '"', "'", '|', '>'.
-    return dumper.represent_scalar("tag:yaml.org,2002:str", str(data), style="|")
-
-_LatexDumper.add_representer(LatexString, _represent_latex_string)
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -68,68 +45,14 @@ def atomic_write_text(path: Path, content: str) -> None:
 def dump_yaml(path: Path, data: Any) -> None:
     atomic_write_text(
         path,
-        yaml.dump(
+        yaml.safe_dump(
             data,
-            Dumper=_LatexDumper,
             allow_unicode=True,
             sort_keys=False,
             width=110,
             default_flow_style=False,
         ),
     )
-
-def dump_yaml_string(data: Any) -> str:
-    """Serialize ``data`` to a YAML string using the LaTeX-aware dumper."""
-    return yaml.dump(
-        data,
-        Dumper=_LatexDumper,
-        allow_unicode=True,
-        sort_keys=False,
-        width=110,
-        default_flow_style=False,
-    )
-
-def verify_latex_roundtrip(formula: str) -> tuple[bool, str]:
-    """Write ``formula`` to YAML, reload it, and compare character-by-character.
-
-    Only CRLF/LF normalization is allowed; everything else must match. Returns
-    ``(ok, message)``. Raises :class:`PipelineError` if the YAML cannot be
-    parsed at all.
-    """
-    if not isinstance(formula, str):
-        return False, f"公式必须为字符串，实际为 {type(formula).__name__}"
-    if re.search(r"\\\\(?=[A-Za-z])", formula):
-        return False, "公式含双重转义 \\\\（疑似把 \\ 错误写成 \\\\）"
-    wrapped = LatexString(formula)
-    dumped = yaml.dump(
-        wrapped,
-        Dumper=_LatexDumper,
-        allow_unicode=True,
-        sort_keys=False,
-        default_flow_style=False,
-    )
-    try:
-        reloaded = yaml.safe_load(dumped)
-    except yaml.YAMLError as exc:
-        raise PipelineError("latex_roundtrip", [f"公式 YAML 往返解析失败: {exc}"]) from exc
-    if not isinstance(reloaded, str):
-        return False, f"公式往返后类型变为 {type(reloaded).__name__}"
-    expected = formula.replace("\r\n", "\n").replace("\r", "\n")
-    actual = reloaded.replace("\r\n", "\n").replace("\r", "\n")
-    if expected != actual:
-        return False, "公式往返后与写入前不一致（已仅做 CRLF/LF 归一化）"
-    if "|-" not in dumped:
-        return False, "公式未以 |- 字面块标量写入"
-    return True, ""
-
-def assert_no_tab_indentation(text: str) -> list[str]:
-    """Return error messages for any line that uses Tab for indentation."""
-    errors: list[str] = []
-    for index, line in enumerate(text.splitlines(), start=1):
-        leading = line[: len(line) - len(line.lstrip(" "))]
-        if "\t" in leading or line.startswith("\t"):
-            errors.append(f"第 {index} 行使用 Tab 缩进")
-    return errors
 
 def dump_json(path: Path, data: Any) -> None:
     atomic_write_text(path, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
